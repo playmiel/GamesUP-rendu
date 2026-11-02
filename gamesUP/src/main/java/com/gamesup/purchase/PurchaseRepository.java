@@ -1,0 +1,36 @@
+package com.gamesup.purchase;
+
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface PurchaseRepository extends JpaRepository<Purchase, Long> {
+
+	@EntityGraph(attributePaths = "user")
+	Page<Purchase> findByUserId(Long userId, Pageable pageable);
+
+	@Override
+	@EntityGraph(attributePaths = "user")
+	Page<Purchase> findAll(Pageable pageable);
+
+	/** Jeux achetés par un utilisateur (hors commandes annulées) : entrée du modèle de recommandation. */
+	@Query("""
+			select distinct l.game.id from PurchaseLine l
+			where l.purchase.user.id = :userId
+			and l.purchase.status <> com.gamesup.purchase.PurchaseStatus.CANCELLED
+			""")
+	List<Long> findPurchasedGameIds(@Param("userId") Long userId);
+
+	/** Jeux les plus vendus : solution de repli quand le moteur de recommandation est indisponible. */
+	@Query("""
+			select l.game.id from PurchaseLine l
+			where l.purchase.status <> com.gamesup.purchase.PurchaseStatus.CANCELLED
+			group by l.game.id
+			order by sum(l.quantity) desc
+			""")
+	List<Long> findBestSellingGameIds(Pageable pageable);
+}

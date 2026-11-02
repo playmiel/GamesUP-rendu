@@ -1,4 +1,4 @@
-package com.gamesUP.gamesUP;
+package com.gamesup;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -9,5 +9,4 @@ public class GamesUpApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(GamesUpApplication.class, args);
 	}
-
 }

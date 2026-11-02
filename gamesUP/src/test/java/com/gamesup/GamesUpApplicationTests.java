@@ -1,4 +1,4 @@
-package com.gamesUP.gamesUP;
+package com.gamesup;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -9,5 +9,4 @@ class GamesUpApplicationTests {
 	@Test
 	void contextLoads() {
 	}
-
 }
