@@ -10,6 +10,8 @@ import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -40,9 +42,25 @@ public class GlobalExceptionHandler {
 		return problem(HttpStatus.CONFLICT, ex.getMessage());
 	}
 
+	@ExceptionHandler(ForbiddenOperationException.class)
+	ProblemDetail handleForbidden(ForbiddenOperationException ex) {
+		return problem(HttpStatus.FORBIDDEN, ex.getMessage());
+	}
+
 	@ExceptionHandler(BusinessRuleException.class)
 	ProblemDetail handleBusinessRule(BusinessRuleException ex) {
 		return problem(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+	}
+
+	@ExceptionHandler(AuthenticationException.class)
+	ProblemDetail handleAuthentication(AuthenticationException ex) {
+		return problem(HttpStatus.UNAUTHORIZED, "Identifiants invalides ou authentification requise");
+	}
+
+	/** Refus levé par {@code @PreAuthorize} à l'intérieur d'un contrôleur. */
+	@ExceptionHandler(AccessDeniedException.class)
+	ProblemDetail handleAccessDenied(AccessDeniedException ex) {
+		return problem(HttpStatus.FORBIDDEN, "Accès refusé");
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)

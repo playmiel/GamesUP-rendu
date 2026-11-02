@@ -1,6 +1,7 @@
 package com.gamesup.purchase;
 
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -16,6 +17,16 @@ public interface PurchaseRepository extends JpaRepository<Purchase, Long> {
 	@Override
 	@EntityGraph(attributePaths = "user")
 	Page<Purchase> findAll(Pageable pageable);
+
+	@EntityGraph(attributePaths = {"user", "lines", "lines.game"})
+	Optional<Purchase> findWithLinesById(Long id);
+
+	@Query("""
+			select count(l) > 0 from PurchaseLine l
+			where l.purchase.user.id = :userId and l.game.id = :gameId
+			and l.purchase.status <> com.gamesup.purchase.PurchaseStatus.CANCELLED
+			""")
+	boolean hasPurchased(@Param("userId") Long userId, @Param("gameId") Long gameId);
 
 	/** Jeux achetés par un utilisateur (hors commandes annulées) : entrée du modèle de recommandation. */
 	@Query("""
