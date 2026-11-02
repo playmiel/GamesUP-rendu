@@ -1,0 +1,5 @@
+__pycache__/
+.venv/
+venv/
+# le modèle entraîné est un artefact : il se régénère avec train.py ou POST /train
+models/*.joblib
