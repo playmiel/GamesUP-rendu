@@ -1,3 +1,6 @@
 .idea/
 .vscode/
 *.iml
+# Documents Word (livrés à part) et fichiers verrou de Word
+*.docx
+~$*

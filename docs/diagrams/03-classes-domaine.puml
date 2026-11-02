@@ -1,0 +1,102 @@
+@startuml classes-domaine
+!include _style.iuml
+title Diagramme de classes — modèle du domaine (entités JPA)
+hide empty methods
+
+abstract class BaseEntity <<MappedSuperclass>> {
+  # id : Long  <<@Id IDENTITY>>
+  + equals(o) : boolean
+  + hashCode() : int
+}
+note right of BaseEntity
+  Toutes les entités ci-dessous héritent de
+  BaseEntity (identifiant technique et égalité
+  compatible avec les proxys Hibernate).
+end note
+
+class User {
+  email : String {unique}
+  password : String {haché BCrypt}
+  firstName : String
+  lastName : String
+  role : Role
+  createdAt : LocalDateTime
+}
+enum Role {
+  CLIENT
+  ADMIN
+}
+class Game {
+  name : String
+  description : String
+  price : BigDecimal
+  editionNumber : Integer
+  minPlayers : Integer
+  maxPlayers : Integer
+  minAge : Integer
+  + initInventory(qty : int)
+  + getStockQuantity() : int
+}
+class Category {
+  name : String {unique}
+}
+class Publisher {
+  name : String {unique}
+}
+class Author {
+  name : String
+}
+class Inventory {
+  quantity : int
+  version : Long <<@Version>>
+  + canSupply(qty) : boolean
+  + decrease(qty)
+  + increase(qty)
+}
+class Purchase {
+  createdAt : LocalDateTime
+  status : PurchaseStatus
+  archived : boolean
+  + addLine(line)
+  + getTotal() : BigDecimal
+}
+enum PurchaseStatus {
+  PENDING
+  PAID
+  DELIVERED
+  CANCELLED
+  + canTransitionTo(s) : boolean
+}
+class PurchaseLine {
+  quantity : int
+  unitPrice : BigDecimal
+  + getSubtotal() : BigDecimal
+}
+class Review {
+  rating : int [1..5]
+  comment : String
+  createdAt : LocalDateTime
+}
+class Wishlist
+
+
+User --> "1" Role
+Purchase --> "1" PurchaseStatus
+Game "0..*" --> "1" Category
+Game "0..*" --> "1" Publisher
+Game "0..*" -- "0..*" Author : écrit par >
+Game "1" -- "1" Inventory : stock >
+User "1" <-- "0..*" Purchase : passée par <
+Purchase "1" *-- "1..*" PurchaseLine : lignes
+PurchaseLine "0..*" --> "1" Game
+User "1" <-- "0..*" Review : rédigé par <
+Review "0..*" --> "1" Game
+User "1" <-- "0..1" Wishlist
+Wishlist "0..*" --> "0..*" Game
+
+note bottom of Review
+  Unicité (user, game).
+  Créé uniquement si le client
+  a acheté le jeu.
+end note
+@enduml

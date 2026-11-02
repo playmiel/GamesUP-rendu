@@ -1,0 +1,43 @@
+@startuml composants
+!include _style.iuml
+title Diagramme de composants
+skinparam componentStyle uml2
+
+interface "API REST /api/**" as IRest
+
+package "API Spring Boot (gamesup-api)" {
+  component "Sécurité\nSecurityFilterChain\nJwtTokenService\nCurrentUserArgumentResolver" as sec
+  component "Contrôleurs REST\n(11 contrôleurs)" as ctrl
+  component "GlobalExceptionHandler\n(RFC 9457)" as advice
+  component "Services métier\n(interface + Impl)" as services
+  component "RecommendationService" as recoService
+  component "Repositories\nSpring Data JPA\n+ entités Hibernate" as repos
+  interface "RecommendationClient" as IReco
+  component "PythonRecommendationClient\n(RestClient)" as pyClient
+}
+
+package "API Python (recommendation-api)" {
+  interface "POST /recommendations/\nPOST /train" as IPy
+  component "main.py\n(routes FastAPI)" as main
+  component "recommendation.py\n(KnnRecommender)" as knn
+  component "data_loader.py" as loader
+  component "models.py\n(Pydantic)" as pymodels
+}
+database "MySQL" as db
+
+IRest -down- sec
+sec -down-> ctrl : requête\nauthentifiée
+advice .left.> ctrl : traduit les\nexceptions
+ctrl -down-> services
+ctrl -down-> recoService
+services -down-> repos
+recoService -down-> repos
+recoService -right-> IReco
+IReco <|.. pyClient
+pyClient -down-> IPy : HTTP / JSON
+repos -down-> db : JDBC
+IPy -down- main
+main -down-> knn
+main -down-> loader
+main ..> pymodels
+@enduml

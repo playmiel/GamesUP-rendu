@@ -1,0 +1,35 @@
+@startuml architecture
+!include _style.iuml
+title Architecture technique de GamesUP
+
+actor "Client /\nAdministrateur" as user
+node "Navigateur" as browser {
+  component "Front Angular\n(SPA, existant)" as angular
+}
+node "Serveur applicatif (JVM 21)" as jvm {
+  component "API REST Spring Boot 3.5\n**gamesup-api** :8080" as spring
+  component "Swagger UI" as swagger
+}
+database "MySQL 8\n(base gamesup)" as mysql
+node "Serveur Python 3.10+" as py {
+  component "API FastAPI\n**recommendation-api** :8000" as fastapi
+  artifact "knn_model.joblib" as model
+}
+
+user -down-> angular : utilise
+angular -down-> spring : HTTPS / JSON\nBearer <JWT>
+swagger .right.> spring
+spring -down-> mysql : JDBC\n(Hibernate / JPA)
+spring -down-> fastapi : HTTP / JSON\nX-API-Key, timeouts
+fastapi -right-> model : charge /\nsauvegarde
+
+note right of spring
+  Stateless : aucune session serveur.
+  Rôles CLIENT / ADMIN dans le JWT.
+  Profil « dev » : base H2 en mémoire.
+end note
+note bottom of fastapi
+  KNN item-based (scikit-learn).
+  Sans modèle : données de test.
+end note
+@enduml

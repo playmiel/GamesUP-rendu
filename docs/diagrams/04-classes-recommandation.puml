@@ -1,0 +1,58 @@
+@startuml classes-recommandation
+!include _style.iuml
+title Classes de la recommandation : couches et inversion de dépendance
+hide empty members
+
+class RecommendationController <<RestController>> {
+  + forCurrentUser(user, limit)
+  + train()
+}
+interface RecommendationService {
+  + recommendFor(userId, limit) : RecommendationResponse
+  + trainModel() : TrainingReport
+}
+class RecommendationServiceImpl <<Service>> {
+  ~ buildProfile(userId, limit) : UserProfile
+  - bestSellers(profile, size)
+}
+interface RecommendationClient {
+  + recommend(UserProfile) : RecommendationResult
+  + train(List<UserGameInteraction>) : TrainingReport
+}
+class PythonRecommendationClient <<Component>> {
+  - restClient : RestClient
+}
+class RecommendationProperties <<record>> {
+  baseUrl, timeouts, apiKey, defaultLimit
+}
+interface "PurchaseRepository\nReviewRepository\nWishlistRepository" as Repos <<JpaRepository>>
+interface GameService
+class UserProfile <<record>> {
+  userId, purchases, wishlist, limit
+}
+class RecommendationResult <<record>> {
+  strategy, games : List<ScoredGame>
+}
+class RecommendationResponse <<record>> {
+  source, games : List<GameResponse>
+}
+
+RecommendationController -down-> RecommendationService
+RecommendationService <|.down. RecommendationServiceImpl
+RecommendationServiceImpl -down-> RecommendationClient
+RecommendationClient <|.down. PythonRecommendationClient
+PythonRecommendationClient .down.> RecommendationProperties : configuré par
+RecommendationServiceImpl -left-> Repos
+RecommendationServiceImpl -right-> GameService
+RecommendationServiceImpl ..> UserProfile : crée
+PythonRecommendationClient ..> RecommendationResult : crée
+RecommendationController ..> RecommendationResponse : renvoie
+
+note right of RecommendationClient
+  Le service dépend de cette
+  abstraction, pas de HTTP :
+  l'adaptateur Python est
+  remplaçable et simulé dans
+  les tests (DIP).
+end note
+@enduml

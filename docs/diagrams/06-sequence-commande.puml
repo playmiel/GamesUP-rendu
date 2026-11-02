@@ -1,0 +1,45 @@
+@startuml sequence-commande
+!include _style.iuml
+title Séquence : connexion puis passage de commande
+autonumber
+hide footbox
+
+participant "Front\nAngular" as FE
+participant "Auth\nController" as AUTH
+participant "Authentication\nManager" as AM
+participant "JwtToken\nService" as JWT
+participant "Purchase\nController" as PC
+participant "PurchaseServiceImpl\n@Transactional" as PS
+participant "Game\nRepository" as GR
+participant "Inventory" as INV
+participant "Purchase\nRepository" as PR
+
+FE -> AUTH : POST /api/auth/login
+AUTH -> AM : authenticate(email, mdp)
+AM --> AUTH : OK (BCrypt) sinon 401
+AUTH -> JWT : issue(user)
+JWT --> AUTH : JWT HS256
+AUTH --> FE : 200 {accessToken}
+
+FE -> PC : POST /api/purchases\n(Bearer JWT)
+PC -> PS : create(userId, request)
+PS -> GR : findAllById(gameIds)
+GR --> PS : jeux + stocks
+loop chaque jeu commandé
+  PS -> INV : canSupply(qty)
+  alt stock insuffisant
+    PS --> PC : BusinessRuleException
+    PC --> FE : 422
+  else stock disponible
+    PS -> INV : decrease(qty)
+    PS -> PS : addLine(prix figé)
+  end
+end
+PS -> PR : save(purchase PENDING)
+note right of PR
+  @Version sur Inventory :
+  commande concurrente → 409
+end note
+PS --> PC : PurchaseResponse
+PC --> FE : 201 Created
+@enduml

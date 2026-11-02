@@ -1,0 +1,31 @@
+@startuml sequence-entrainement
+!include _style.iuml
+title Séquence : entraînement du modèle
+autonumber
+hide footbox
+
+actor Admin
+participant "Recommendation\nController" as CTRL
+participant "Recommendation\nServiceImpl" as SVC
+participant "Purchase\nRepository" as PR
+participant "PythonReco\nClient" as CLI
+participant "FastAPI\n/train" as PY
+participant "Knn\nRecommender" as KNN
+database "knn_model\n.joblib" as FILE
+
+Admin -> CTRL : POST /api/recommendations/model/train
+CTRL -> SVC : trainModel()
+SVC -> PR : findAllInteractions()
+PR --> SVC : (userId, gameId, note | null)
+alt aucune interaction
+  SVC --> Admin : 422
+else
+  SVC -> CLI : train(interactions)
+  CLI -> PY : POST /train
+  PY -> KNN : fit(DataFrame)
+  KNN -> KNN : matrice jeux × utilisateurs,\nNearestNeighbors (cosinus)
+  KNN -> FILE : joblib.dump
+  PY --> CLI : {n_users, n_items, n_interactions}
+  CLI --> Admin : 200 TrainingReport
+end
+@enduml

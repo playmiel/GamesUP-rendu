@@ -1,0 +1,41 @@
+@startuml sequence-recommandation
+!include _style.iuml
+title Séquence : obtenir des recommandations
+autonumber
+hide footbox
+
+participant "Front\nAngular" as FE
+participant "Security\nFilterChain" as SEC
+participant "Recommendation\nController" as CTRL
+participant "Recommendation\nServiceImpl" as SVC
+participant "Repositories" as REPO
+participant "PythonReco\nClient" as CLI
+participant "FastAPI\n+ KNN" as PY
+participant "Game\nService" as GAME
+
+FE -> SEC : GET /api/recommendations?limit=5\n(Bearer JWT)
+SEC -> SEC : vérifie signature,\nexpiration, émetteur
+alt jeton invalide
+  SEC --> FE : 401
+else jeton valide
+  SEC -> CTRL : CurrentUser(id, admin)
+  CTRL -> SVC : recommendFor(id, 5)
+  SVC -> REPO : achats, notes, wishlist
+  REPO --> SVC : UserProfile
+  SVC -> CLI : recommend(profile)
+  CLI -> PY : POST /recommendations/\n{user_id, purchases, wishlist, limit}
+  alt API Python disponible
+    PY --> CLI : {strategy, recommendations[game_id, score]}
+    CLI --> SVC : RecommendationResult
+    SVC -> GAME : findAllByIdsInOrder(ids)
+    GAME --> SVC : jeux
+  else timeout ou erreur 5xx
+    CLI --> SVC : ExternalServiceException
+    SVC -> REPO : meilleures ventes
+    SVC -> GAME : findAllByIdsInOrder(ids)
+    GAME --> SVC : jeux
+  end
+  SVC --> CTRL : RecommendationResponse
+  CTRL --> FE : 200 {source, games}
+end
+@enduml
