@@ -63,6 +63,12 @@ public class GlobalExceptionHandler {
 		return problem(HttpStatus.FORBIDDEN, "Accès refusé");
 	}
 
+	@ExceptionHandler(ExternalServiceException.class)
+	ProblemDetail handleExternalService(ExternalServiceException ex) {
+		LOG.warn("Service externe indisponible : {}", ex.getMessage());
+		return problem(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+	}
+
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
 		Map<String, String> errors = new LinkedHashMap<>();

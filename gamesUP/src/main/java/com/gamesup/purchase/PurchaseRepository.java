@@ -44,4 +44,15 @@ public interface PurchaseRepository extends JpaRepository<Purchase, Long> {
 			order by sum(l.quantity) desc
 			""")
 	List<Long> findBestSellingGameIds(Pageable pageable);
+
+	/** Toutes les interactions client / jeu, avec la note de l'avis s'il existe : jeu d'entraînement du modèle. */
+	@Query("""
+			select p.user.id as userId, l.game.id as gameId, max(r.rating) as rating
+			from PurchaseLine l
+			join l.purchase p
+			left join Review r on r.user.id = p.user.id and r.game.id = l.game.id
+			where p.status <> com.gamesup.purchase.PurchaseStatus.CANCELLED
+			group by p.user.id, l.game.id
+			""")
+	List<UserGameInteraction> findAllInteractions();
 }
